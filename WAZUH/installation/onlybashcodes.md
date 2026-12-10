@@ -1,11 +1,10 @@
 ##if you are opening this md file on linux you should install glow to see this file better
 
-```bash
+````bash
 ########## wazuh indexer install #########
 curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
 curl -sO https://packages.wazuh.com/4.14/config.yml
 bash wazuh-install.sh --generate-config-files
-curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
 bash wazuh-install.sh --wazuh-indexer node-1
 bash wazuh-install.sh --start-cluster
 sed -i "s/^deb /#deb /" /etc/apt/sources.list.d/wazuh.list
@@ -41,5 +40,75 @@ systemctl enable wazuh-indexer
 systemctl start wazuh-indexer
 /usr/share/wazuh-indexer/bin/indexer-security-init.sh\
 
+########## wazuh server install #########
 
+
+```bash
+apt-get -y install wazuh-manager
+apt-get -y install filebeat
+curl -so /etc/filebeat/filebeat.yml https://packages.wazuh.com/4.14/tpl/wazuh/filebeat/filebeat.yml
+````
+
+Edit the /etc/filebeat/filebeat.yml configuration file and replace the following value:
+
+```bash
+
+filebeat keystore create
+echo admin | filebeat keystore add username --stdin --force
+echo admin | filebeat keystore add password --stdin --force
+curl -s https://packages.wazuh.com/4.x/filebeat/wazuh-filebeat-0.5.tar.gz | tar -xvz -C /usr/share/filebeat/module
+
+NODE_NAME=<SERVER_NODE_NAME>
+mkdir /etc/filebeat/certs
+tar -xf ./wazuh-certificates.tar -C /etc/filebeat/certs/ ./$NODE_NAME.pem ./$NODE_NAME-key.pem ./root-ca.pem
+mv -n /etc/filebeat/certs/$NODE_NAME.pem /etc/filebeat/certs/filebeat.pem
+mv -n /etc/filebeat/certs/$NODE_NAME-key.pem /etc/filebeat/certs/filebeat-key.pem
+chmod 500 /etc/filebeat/certs
+chmod 400 /etc/filebeat/certs/*
+chown -R root:root /etc/filebeat/certs
+
+systemctl daemon-reload
+systemctl enable wazuh-manager
+systemctl start wazuh-manager
+systemctl status wazuh-manager
+
+systemctl daemon-reload
+systemctl enable filebeat
+systemctl start filebeat
+filebeat test output
 ```
+
+############## wazuh dashboard install ################
+
+```bash
+apt-get update && apt-get install debhelper tar curl libcap2-bin #debhelper version 9 or later
+
+apt-get -y install wazuh-dashboard
+```
+
+Edit the /etc/wazuh-dashboard/opensearch_dashboards.yml file and replace the following values:
+
+```bash
+NODE_NAME=<DASHBOARD_NODE_NAME>
+mkdir /etc/wazuh-dashboard/certs
+tar -xf ./wazuh-certificates.tar -C /etc/wazuh-dashboard/certs/ ./$NODE_NAME.pem ./$NODE_NAME-key.pem ./root-ca.pem
+[ ! -e /etc/wazuh-dashboard/certs/dashboard.pem ] && mv -n /etc/wazuh-dashboard/certs/$NODE_NAME.pem /etc/wazuh-dashboard/certs/dashboard.pem
+[ ! -e /etc/wazuh-dashboard/certs/dashboard-key.pem ] && mv -n /etc/wazuh-dashboard/certs/$NODE_NAME-key.pem /etc/wazuh-dashboard/certs/dashboard-key.pem
+chmod 500 /etc/wazuh-dashboard/certs
+chmod 400 /etc/wazuh-dashboard/certs/*
+chown -R wazuh-dashboard:wazuh-dashboard /etc/wazuh-dashboard/certs
+
+systemctl daemon-reload
+systemctl enable wazuh-dashboard
+systemctl start wazuh-dashboard
+```
+
+Edit the /usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml file and replace <WAZUH_SERVER_IP_ADDRESS> with the IP address or hostname of the Wazuh server master node.
+
+SECURITY YOUR WAZUH INSTALLATION
+
+```bash
+/usr/share/wazuh-indexer/plugins/opensearch-security/tools/wazuh-passwords-tool.sh --api --change-all --admin-user wazuh --admin-password wazuh
+```
+
+congratulation you are fully installed wazuh server and components on your siem server,keep going :)
