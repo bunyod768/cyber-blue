@@ -39,6 +39,7 @@ systemctl daemon-reload
 systemctl enable wazuh-indexer
 systemctl start wazuh-indexer
 /usr/share/wazuh-indexer/bin/indexer-security-init.sh\
+```
 
 ########## wazuh server install #########
 
@@ -52,7 +53,6 @@ curl -so /etc/filebeat/filebeat.yml https://packages.wazuh.com/4.14/tpl/wazuh/fi
 Edit the /etc/filebeat/filebeat.yml configuration file and replace the following value:
 
 ```bash
-
 filebeat keystore create
 echo admin | filebeat keystore add username --stdin --force
 echo admin | filebeat keystore add password --stdin --force
